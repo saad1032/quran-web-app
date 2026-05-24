@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Al-Quran Premium Web Browser</title>
+  
+  <!-- SEO & Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-main: #060913;
+      --bg-card: rgba(16, 24, 48, 0.5);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --primary: #10b981;
+      --primary-glow: rgba(16, 185, 129, 0.25);
+      --gold: #fbbf24;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --sidebar-width: 340px;
+      --font-arabic-size: 32px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.1) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(251, 191, 36, 0.05) 0px, transparent 50%);
+      color: var(--text-main);
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Left Sidebar: Surah List */
+    .sidebar {
+      width: var(--sidebar-width);
+      border-right: 1px solid var(--border-color);
+      background: rgba(10, 15, 30, 0.8);
+      backdrop-filter: blur(20px);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      z-index: 10;
+    }
+
+    .sidebar-header {
+      padding: 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .brand-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ffffff, var(--primary));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-box {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 0.8rem 1rem;
+      border-radius: 12px;
+      outline: none;
+      font-size: 0.9rem;
+      transition: all 0.3s;
+    }
+
+    .search-box:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 15px var(--primary-glow);
+    }
+
+    .surah-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .surah-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .surah-list::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+    }
+
+    .surah-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid rgba(255, 255, 255, 0.03);
+      padding: 12px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.25s ease;
+    }
+
+    .surah-card:hover {
+      background: rgba(16, 185, 129, 0.08);
+      border-color: rgba(16, 185, 129, 0.2);
+      transform: translateX(4px);
+    }
+
+    .surah-card.active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(251, 191, 36, 0.05));
+      border-color: var(--primary);
+      box-shadow: 0 4px 20px rgba(16, 185, 129, 0.15);
+    }
+
+    .surah-card-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .surah-num-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .surah-card.active .surah-num-badge {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .surah-meta-text h4 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .surah-meta-text span {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: capitalize;
+    }
+
+    .surah-arabic-name {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    /* Main Panel: Reading Area */
+    .main-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      background: rgba(6, 9, 19, 0.6);
+      backdrop-filter: blur(10px);
+    }
+
+    .panel-header {
+      padding: 1.2rem 2rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(10, 15, 30, 0.4);
+    }
+
+    .current-surah-info h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .current-surah-info span {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 4px 12px;
+      border-radius: 99px;
+      border: 1px solid var(--border-color);
+    }
+
+    .settings-controls {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .size-btn {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .size-btn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: var(--text-muted);
+    }
+
+    /* Reading Scroll View */
+    .reading-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .reading-area::-webkit-scrollbar {
+      width: 8px;
+    }
+
+    .reading-area::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 4px;
+    }
+
+    .bismillah-card {
+      text-align: center;
+      padding: 2rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      margin-bottom: 1rem;
+    }
+
+    .bismillah-text {
+      font-size: 2.2rem;
+      color: var(--gold);
+      line-height: 1.5;
+      text-shadow: 0 2px 10px rgba(251, 191, 36, 0.15);
+    }
+
+    .ayah-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+      transition: all 0.3s;
+    }
+
+    .ayah-card:hover {
+      border-color: rgba(16, 185, 129, 0.2);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    .ayah-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .ayah-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary-glow);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .ayah-arabic {
+      font-size: var(--font-arabic-size);
+      line-height: 2;
+      color: var(--text-main);
+      text-align: right;
+      direction: rtl;
+      font-weight: 500;
+    }
+
+    /* Spinner Loader */
+    .loader-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: var(--bg-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      gap: 1.5rem;
+      transition: opacity 0.5s ease;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 3px solid rgba(16, 185, 129, 0.1);
+      border-radius: 50%;
+      border-top-color: var(--primary);
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-fade {
+      animation: fadeIn 0.4s ease forwards;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Fullscreen Loading Spinner -->
+  <div class="loader-container" id="loader">
+    <div class="spinner"></div>
+    <h3 style="font-family: 'Outfit'; font-weight: 600; color: #fff;">Loading Holy Quran Database...</h3>
+  </div>
+
+  <!-- Left Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-title">
+        🕌 Al-Quran Browser
+      </div>
+      <input type="text" class="search-box" id="searchBox" placeholder="Search Surah (e.g. Al-Fatihah)..." oninput="filterSurahs()">
+    </div>
+    
+    <!-- Surah list container -->
+    <div class="surah-list" id="surahListContainer"></div>
+  </div>
+
+  <!-- Main Panel -->
+  <div class="main-panel">
+    <div class="panel-header">
+      <div class="current-surah-info" id="currentSurahHeader">
+        <h2>Select a Surah</h2>
+      </div>
+      <div class="settings-controls">
+        <span style="font-size: 0.85rem; color: var(--text-muted);">Text Size:</span>
+        <button class="size-btn" onclick="adjustTextSize(-2)">A-</button>
+        <button class="size-btn" onclick="adjustTextSize(2)">A+</button>
+      </div>
+    </div>
+
+    <!-- Reading Scrollable View -->
+    <div class="reading-area" id="readingAreaContainer">
+      <div style="text-align: center; margin-top: 10vh; color: var(--text-muted);">
+        <p style="font-size: 1.2rem;">Select a Surah from the sidebar to begin reading.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let quranData = [];
+    let activeSurahIndex = null;
+    let currentArabicFontSize = 32;
+
+    // Load local json data
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const response = await fetch('quran.json');
+        quranData = await response.json();
+        
+        // Hide loader
+        const loader = document.getElementById('loader');
+        loader.style.opacity = 0;
+        setTimeout(() => loader.style.display = 'none', 500);
+
+        renderSurahCards(quranData);
+        loadSurah(0); // Load Al-Fatihah as default
+      } catch (err) {
+        console.error('Failed to load local database:', err);
+        alert('Database could not be loaded. Please ensure quran.json is located in the same directory!');
+      }
+    });
+
+    function renderSurahCards(data) {
+      const container = document.getElementById('surahListContainer');
+      container.innerHTML = '';
+
+      data.forEach((surah, index) => {
+        const card = document.createElement('div');
+        card.className = `surah-card ${activeSurahIndex === index ? 'active' : ''}`;
+        card.id = `surah-card-${index}`;
+        card.onclick = () => loadSurah(index);
+
+        card.innerHTML = `
+          <div class="surah-card-left">
+            <div class="surah-num-badge">${surah.id}</div>
+            <div class="surah-meta-text">
+              <h4>${surah.transliteration}</h4>
+              <span>${surah.type} • ${surah.total_verses} Verses</span>
+            </div>
+          </div>
+          <div class="surah-arabic-name">${surah.name}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function loadSurah(index) {
+      if (index === activeSurahIndex) return;
+
+      // Update active states
+      if (activeSurahIndex !== null) {
+        const oldActive = document.getElementById(`surah-card-${activeSurahIndex}`);
+        if (oldActive) oldActive.classList.remove('active');
+      }
+      activeSurahIndex = index;
+      const newActive = document.getElementById(`surah-card-${index}`);
+      if (newActive) newActive.classList.add('active');
+
+      const surah = quranData[index];
+
+      // Update Panel Header
+      const headerContainer = document.getElementById('currentSurahHeader');
+      headerContainer.innerHTML = `
+        <h2 class="animate-fade">
+          ${surah.transliteration} (${surah.name})
+          <span>${surah.type} • ${surah.total_verses} Verses</span>
+        </h2>
+      `;
+
+      // Render Reading Area
+      const readingContainer = document.getElementById('readingAreaContainer');
+      readingContainer.innerHTML = '';
+      readingContainer.scrollTop = 0;
+
+      // Render Bismillah (Exclude Al-Tawbah if needed, but display beautifully for others)
+      if (surah.id !== 9) {
+        const bismillahCard = document.createElement('div');
+        bismillahCard.className = 'bismillah-card animate-fade';
+        bismillahCard.innerHTML = `
+          <div class="bismillah-text">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div>
+        `;
+        readingContainer.appendChild(bismillahCard);
+      }
+
+      // Render Ayahs
+      surah.verses.forEach((verse, vIdx) => {
+        const ayahCard = document.createElement('div');
+        ayahCard.className = 'ayah-card animate-fade';
+        ayahCard.style.animationDelay = `${vIdx * 0.03}s`;
+
+        // Strip Bismillah prefix from Al-Fatihah verse 1 to prevent duplication
+        let text = verse.text;
+        if (surah.id === 1 && verse.id === 1) {
+          // Keep it as is since Bismillah is the full first verse of Al-Fatihah
+        } else if (verse.id === 1 && text.startsWith('بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ')) {
+          text = text.replace('بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ', '').trim();
+        }
+
+        ayahCard.innerHTML = `
+          <div class="ayah-header">
+            <div class="ayah-num">${verse.id}</div>
+          </div>
+          <div class="ayah-arabic" style="font-size: ${currentArabicFontSize}px;">
+            ${text}
+          </div>
+        `;
+        readingContainer.appendChild(ayahCard);
+      });
+    }
+
+    function filterSurahs() {
+      const query = document.getElementById('searchBox').value.toLowerCase().trim();
+      const cards = document.getElementsByClassName('surah-card');
+      
+      quranData.forEach((surah, index) => {
+        const card = document.getElementById(`surah-card-${index}`);
+        if (!card) return;
+        
+        const matchesName = surah.transliteration.toLowerCase().includes(query);
+        const matchesArabic = surah.name.includes(query);
+        const matchesNumber = surah.id.toString() === query;
+
+        if (matchesName || matchesArabic || matchesNumber || query === '') {
+          card.style.display = 'flex';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+
+    function adjustTextSize(amount) {
+      currentArabicFontSize = Math.max(20, Math.min(56, currentArabicFontSize + amount));
+      const elements = document.getElementsByClassName('ayah-arabic');
+      for (let el of elements) {
+        el.style.fontSize = `${currentArabicFontSize}px`;
+      }
+    }
+  </script>
+</body>
+</html>
